@@ -3,10 +3,16 @@ import React, { useEffect, useState, useCallback } from "react";
 import { getSession } from "@auth0/nextjs-auth0";
 import { useUser } from "@auth0/nextjs-auth0/client";
 import Head from "next/head";
+import { useRouter } from "next/router";
 
 import FrontPageLayout from "../../components/Layouts/FrontPageLayout";
 import SettingsLayout from "../../components/adminPage/SettingsLayout";
 import LoadingSpinner from "../../components/spinners/LoadingSpinner";
+import {
+  isOnboardingFinished,
+  getResumeStepIndex,
+  getSchoolSlug,
+} from "../../lib/utils/onboardingStatus";
 
 import CreateSchoolForm from "../../components/Schoolpage/CreateSchoolForm";
 import ValidateSchoolStep from "../../components/Schoolpage/ValidateSchoolStep";
@@ -68,9 +74,12 @@ export default function Home({ isAuthenticated }) {
   const [step, setStep] = useState(1);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState(null);
+  const [onboardingError, setOnboardingError] = useState(null);
+  const [redirecting, setRedirecting] = useState(false);
+  const router = useRouter();
 
   /* -------------------------------------------------------------------------- */
-  /*                             🚫 NOT LOGGED IN                              */
+  /*                             🚫 NOT LOGGED IN                               */
   /* -------------------------------------------------------------------------- */
 
   if (!isAuthenticated) {
@@ -177,6 +186,7 @@ export default function Home({ isAuthenticated }) {
 
   const checkOnboardingStatus = useCallback(async (userId) => {
     setCheckingOnboarding(true);
+    setOnboardingError(null);
 
     try {
       const res = await fetch(
@@ -194,16 +204,14 @@ export default function Home({ isAuthenticated }) {
       }
 
       const json = await res.json();
-      setOnboardingStatus(json);
+      const data = json?.data || null;
 
-      const completed =
-        json.data?.admin_onboarding_completed &&
-        json.data?.parent_onboarding_completed &&
-        json.data?.guest_onboarding_completed;
-
-      setIsOnboardingComplete(Boolean(completed));
-    } catch {
-      // Inability to check onboarding status shouldn't block school creation if schools are empty
+      setOnboardingStatus(data);
+      setIsOnboardingComplete(isOnboardingFinished(data));
+    } catch (err) {
+      // Surfaced as a retryable error only when the admin already has a school (the redirect depends on it)
+      console.error("[checkOnboardingStatus] Failed to load onboarding status:", err);
+      setOnboardingError("Unable to load your onboarding status.");
     } finally {
       setCheckingOnboarding(false);
     }
@@ -243,8 +251,37 @@ export default function Home({ isAuthenticated }) {
     }
   }, [user?.sub, authLoading, initializeAdminDashboard]);
 
+  // Primary school is the first school on the user; its slug is the dashboard URL.
+  const primarySchool = schools[0] || null;
+  const schoolSlug = getSchoolSlug(primarySchool);
+  const resumeStepIndex = getResumeStepIndex(onboardingStatus);
+
+  // Finished admins never see onboarding again: replace (not push) so Back skips it.
+  useEffect(() => {
+    if (authLoading || syncingUser || loadingSchools || checkingOnboarding) return;
+    if (errorMessage || onboardingError || !schools.length) return;
+    if (!isOnboardingComplete || !schoolSlug) return;
+
+    const target = `/admin/${schoolSlug}`;
+    if (router.asPath === target) return;
+
+    setRedirecting(true);
+    router.replace(target);
+  }, [
+    authLoading,
+    syncingUser,
+    loadingSchools,
+    checkingOnboarding,
+    errorMessage,
+    onboardingError,
+    schools.length,
+    isOnboardingComplete,
+    schoolSlug,
+    router,
+  ]);
+
   const renderContent = () => {
-    if (authLoading || syncingUser || loadingSchools || checkingOnboarding) {
+    if (authLoading || syncingUser || loadingSchools || checkingOnboarding || redirecting) {
       return (
         <div className="min-h-[50vh] flex flex-col items-center justify-center">
           <LoadingSpinner />
@@ -308,6 +345,23 @@ export default function Home({ isAuthenticated }) {
       );
     }
 
+    if (onboardingError && schools.length) {
+      return (
+        <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 text-center">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-lg max-w-md">
+            <h3 className="font-semibold text-lg mb-2">Unable to Load Onboarding Status</h3>
+            <p className="text-sm mb-4">{onboardingError}</p>
+            <button
+              onClick={() => checkOnboardingStatus(user.sub)}
+              className="inline-block bg-blue-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-blue-700 transition"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     if (!schools.length) {
       return (
         <CreateSchoolForm
@@ -325,6 +379,7 @@ export default function Home({ isAuthenticated }) {
             schools={schools}
             onboardingStatus={onboardingStatus}
             isOnboardingComplete={isOnboardingComplete}
+            initialStepIndex={resumeStepIndex}
           />
         </AppThemeProvider>
       );
