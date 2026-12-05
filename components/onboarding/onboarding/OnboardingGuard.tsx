@@ -262,7 +262,8 @@ export const OnboardingGuard = ({
   schools,
   onboardingStatus,
   isOnboardingComplete,
-  isCheckingOnboarding
+  isCheckingOnboarding,
+  initialStepIndex = 0
 }) => {
   const { primaryColor, getPrimaryColorValue } = useAppTheme();
 
@@ -282,7 +283,7 @@ export const OnboardingGuard = ({
   }
 
   return (
-    <OnboardingFlowProvider schools={schools} user={user}>
+    <OnboardingFlowProvider schools={schools} user={user} initialStepIndex={initialStepIndex}>
       <OnboardingContent
         user={user}
         schools={schools}

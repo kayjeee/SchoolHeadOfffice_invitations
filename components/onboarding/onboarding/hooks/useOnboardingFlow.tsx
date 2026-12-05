@@ -17,7 +17,7 @@ export const useOnboardingFlow = () => {
 // ----------------------
 // Internal Provider
 // ----------------------
-const InternalOnboardingFlowProvider = ({ children, schools = [], user }) => {
+const InternalOnboardingFlowProvider = ({ children, schools = [], user, initialStepIndex = 0 }) => {
   const safeSchools = Array.isArray(schools) ? schools : [];
 
   const findPrimarySchool = () => {
@@ -58,7 +58,7 @@ const InternalOnboardingFlowProvider = ({ children, schools = [], user }) => {
     } : 'NOT FOUND'
   });
 
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [currentStepIndex, setCurrentStepIndex] = useState(initialStepIndex);
   const [onboardingData, setOnboardingData] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
