@@ -63,14 +63,34 @@ export function useParentOnboarding({
 
   const { data: profile } = useQuery({
     queryKey: ["parentProfile", auth0Id],
-    queryFn: () => ParentAPI.getProfile(auth0Id!),
+    queryFn: async () => {
+      console.log("📡 Fetching parent profile for:", auth0Id);
+      try {
+        const data = await ParentAPI.getProfile(auth0Id!);
+        console.log("✅ Profile fetched successfully");
+        return data;
+      } catch (err) {
+        console.error("❌ Profile fetch failed:", err);
+        throw err;
+      }
+    },
     enabled: !!auth0Id,
     initialData: initialProfile,
   });
 
   const { data: learners = [] } = useQuery({
     queryKey: ["parentLearners", auth0Id],
-    queryFn: () => ParentAPI.getMyLearners(auth0Id!).then(r => r.learners),
+    queryFn: async () => {
+      console.log("📡 Fetching learners for:", auth0Id);
+      try {
+        const response = await ParentAPI.getMyLearners(auth0Id!);
+        console.log(`✅ Fetched ${response.learners?.length || 0} learners`);
+        return response.learners;
+      } catch (err) {
+        console.error("❌ Learners fetch failed:", err);
+        return []; // Return empty array on failure to avoid hanging
+      }
+    },
     enabled: !!auth0Id,
     initialData: initialLearners,
   });
@@ -82,12 +102,21 @@ export function useParentOnboarding({
   const fetchStatus = useCallback(async () => {
     if (!auth0Id) return;
 
+    console.log("🔍 Fetching onboarding status for:", auth0Id);
+
+    // Create a timeout promise to ensure we don't hang forever
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Onboarding status fetch timed out")), 8000)
+    );
+
     try {
-      const res = await fetch(
+      const fetchPromise = fetch(
         `https://shobackendv2-production.up.railway.app/api/v1/users/onboarding_status?auth0_id=${encodeURIComponent(auth0Id)}`
       );
 
-      if (!res.ok) throw new Error();
+      const res = (await Promise.race([fetchPromise, timeoutPromise])) as Response;
+
+      if (!res.ok) throw new Error(`Fetch failed with status ${res.status}`);
 
       const json = await res.json();
       const status = json?.data?.onboarding_status;
@@ -121,9 +150,11 @@ export function useParentOnboarding({
           PARENT_STEPS.find((s) => !completed.includes(s)) ?? "COMPLETE";
         setCurrentStep(next);
       }
-    } catch {
+    } catch (err) {
+      console.error("❌ Failed to fetch onboarding status:", err);
       setCurrentStep(PARENT_STEPS[0]);
     } finally {
+      console.log("✅ Onboarding initialization complete.");
       initializedRef.current = true;
     }
   }, [auth0Id]);
