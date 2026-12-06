@@ -21,24 +21,24 @@ This directory contains the individual React components that make up the steps o
 
 ├─ steps/ │
 │
-├─ ConfirmLearner.tsx │ 
-│ 
-├─ ConfirmLearners.tsx │ 
-│ 
-├─ IdentityVerification.tsx │ │ ├─ LearnerCard.tsx │ │ ├─ LearnerDetailsModal.tsx │ │ ├─ LearnerSelection.tsx │ 
-│ 
-├─ LinkLearners.tsx │ 
-│ 
-├─ NotificationPreferences.tsx │ 
-│ 
-├─ ParentContactSummary.tsx │ 
-│ 
+├─ ConfirmLearner.tsx │
+│
+├─ ConfirmLearners.tsx │
+│
+├─ IdentityVerification.tsx │ │ ├─ LearnerCard.tsx │ │ ├─ LearnerDetailsModal.tsx │ │ ├─ LearnerSelection.tsx │
+│
+├─ LinkLearners.tsx │
+│
+├─ NotificationPreferences.tsx │
+│
+├─ ParentContactSummary.tsx │
+│
 ├─ ProfileSetup.tsx │
-│ 
-├─ TermsAcceptance.tsx │ 
-│ 
-└─ README.md │ 
-├─ BackButton.tsx │ 
-├─ OnboardingFlow.tsx 
+│
+├─ TermsAcceptance.tsx │
+│
+└─ README.md │
+├─ BackButton.tsx │
+├─ OnboardingFlow.tsx
 │
 └─ OnboardingProgress.tsx
