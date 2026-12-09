@@ -39,7 +39,7 @@ const FrontPageLayout: React.FC<FrontPageLayoutProps> = ({
         user={user}
         loading={loading}
         userRoles={userRoles}
-        schoolTheme={school?.theme}
+        schoolTheme={school?.theme as string}
       />
 
       <main>{children}</main>
