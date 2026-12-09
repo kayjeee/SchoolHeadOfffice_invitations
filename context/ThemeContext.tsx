@@ -68,9 +68,7 @@ const nasaLog = (
   }
 
   // Separator line for better readability
-  console.log(`${color}${
-    "─".repeat(80)
-  }${reset}`);
+  console.log(`${color}${"─".repeat(80)}${reset}`);
 
   // Also output structured JSON for log aggregation systems
   console.log(JSON.stringify(logEntry));
