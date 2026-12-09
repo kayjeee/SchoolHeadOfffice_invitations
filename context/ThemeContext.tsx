@@ -1,4 +1,5 @@
 import { useUser } from "@auth0/nextjs-auth0/client";
+import { normalizeSchoolTheme } from "../lib/utils/school-theme";
 import React, {
   createContext,
   ReactNode,
@@ -67,7 +68,9 @@ const nasaLog = (
   }
 
   // Separator line for better readability
-  console.log(`${color}${"─".repeat(80)}${reset}`);
+  console.log(`${color}${
+    "─".repeat(80)
+  }${reset}`);
 
   // Also output structured JSON for log aggregation systems
   console.log(JSON.stringify(logEntry));
@@ -81,7 +84,7 @@ export interface School {
   schoolName: string; // Make  o this required
   logo?: string;
   schoolImage: string;
-  theme?: string;
+  theme?: string | { mode?: string; value?: string };
 }
 
 interface User {
@@ -542,7 +545,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       return defaultTheme;
     }
 
-    const primary = currentSchool.theme || DEFAULT_PRIMARY;
+    const primary = normalizeSchoolTheme(currentSchool.theme).value;
     const secondary = DEFAULT_SECONDARY;
 
     nasaLog("INFO", MODULE_TAG, "🎨 THEME CALCULATED FROM CURRENT SCHOOL", {
