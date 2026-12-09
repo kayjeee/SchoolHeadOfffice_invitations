@@ -22,6 +22,7 @@ module.exports = {
         school: {
           primary: 'var(--school-primary)',
           secondary: 'var(--school-secondary)',
+          'on-primary': 'var(--school-on-primary)',
         }
       },
       borderColor: {
