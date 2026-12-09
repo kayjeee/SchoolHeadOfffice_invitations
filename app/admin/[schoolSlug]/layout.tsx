@@ -35,6 +35,7 @@ import { useApi } from '@/lib/hooks/useApi';
 import { useSchool } from '@/lib/hooks/useSchool';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { SchoolProvider, useSchoolContext } from '@/components/context/SchoolContext';
+import { normalizeSchoolTheme, getSchoolOnPrimary } from '@/lib/utils/school-theme';
 import { SchoolAPI, Term } from '@/lib/api/school-api';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -56,11 +57,11 @@ const SidebarItem = ({ href, icon: Icon, label, active }: SidebarItemProps) => (
     className={cn(
       "flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 group",
       active
-        ? "bg-school-primary text-white shadow-sm"
+        ? "bg-school-primary text-school-on-primary shadow-sm"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
     )}
   >
-    <Icon className={cn("w-4 h-4", active ? "text-white" : "text-slate-400 group-hover:text-slate-600")} />
+    <Icon className={cn("w-4 h-4", active ? "text-school-on-primary" : "text-slate-400 group-hover:text-slate-600")} />
     <span className="text-sm font-semibold tracking-tight">{label}</span>
   </Link>
 );
@@ -130,15 +131,15 @@ export default function AdminDashboardLayout({
     ? userRolesList.map(r => r.charAt(0).toUpperCase() + r.slice(1)).join(' / ')
     : 'Admin';
 
-  // Active Branding Tokens
-  const branding = {
-    primary: schoolData?.theme?.value || "#059669",
-    mode: "green"
-  };
+  // Active Branding Tokens (theme comes from the school matched by the URL slug)
+  const schoolTheme = normalizeSchoolTheme(schoolData?.theme);
 
   const themeVars = {
-    '--school-primary': branding.primary,
-    '--school-primary-hover': '#047857',
+    '--school-primary': schoolTheme.value,
+    '--school-on-primary': getSchoolOnPrimary(schoolTheme.value),
+    '--school-primary-hover': 'color-mix(in srgb, var(--school-primary), black 12%)',
+    '--school-primary-light': 'color-mix(in srgb, var(--school-primary), white 90%)',
+    '--school-secondary': 'color-mix(in srgb, var(--school-primary), white 30%)',
     '--school-radius': '0.75rem',
   } as React.CSSProperties;
 
@@ -191,7 +192,7 @@ export default function AdminDashboardLayout({
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-school-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-600 font-bold tracking-tight">Resolving School Context...</p>
         </div>
       </div>
@@ -357,7 +358,7 @@ function AdminDashboardLayoutContent({
         <div className="flex flex-col h-full">
           {/* Header Block */}
           <div className="p-6 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-school-primary flex items-center justify-center text-white shadow-lg shadow-school-primary/20">
+            <div className="w-10 h-10 rounded-xl bg-school-primary flex items-center justify-center text-school-on-primary shadow-lg shadow-school-primary/20">
               <School className="w-6 h-6" />
             </div>
             <div className="overflow-hidden">
