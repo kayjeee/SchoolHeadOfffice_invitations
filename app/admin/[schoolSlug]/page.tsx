@@ -82,7 +82,7 @@ export default function AdminDashboardOverview({ params }: { params: Promise<{ s
               <Clock className="w-4 h-4" />
               Past 30 Days
             </button>
-            <button className="flex items-center gap-2 px-6 py-2 bg-school-primary text-white text-sm font-black rounded-xl hover:bg-school-primary/90 transition-all shadow-lg shadow-school-primary/20">
+            <button className="flex items-center gap-2 px-6 py-2 bg-school-primary text-school-on-primary text-sm font-black rounded-xl hover:bg-school-primary/90 transition-all shadow-lg shadow-school-primary/20">
               <Plus className="w-4 h-4" />
               Quick Entry
             </button>
