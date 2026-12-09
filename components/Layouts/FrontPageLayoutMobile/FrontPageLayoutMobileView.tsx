@@ -37,7 +37,7 @@ const FrontPageLayoutMobileView: React.FC<FrontPageLayoutMobileViewProps> = ({
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           userRoles={userRoles}
-          schoolTheme={school?.theme}
+          schoolTheme={school?.theme as string}
         />
       ) : (
         <Navbar
@@ -47,7 +47,7 @@ const FrontPageLayoutMobileView: React.FC<FrontPageLayoutMobileViewProps> = ({
           userRoles={userRoles}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
-          schoolTheme={school?.theme}
+          schoolTheme={school?.theme as string}
             loading={false} // ✅ add this line
         />
       )}
