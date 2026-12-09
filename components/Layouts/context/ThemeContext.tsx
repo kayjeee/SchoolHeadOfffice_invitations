@@ -335,7 +335,7 @@ export const AppThemeProvider = ({ children }: { children: ReactNode }) => {
 
         // Update primary color based on school theme (handle both formats)
         if (selected.theme) {
-          const parsedTheme = parseColorFromString(selected.theme);
+          const parsedTheme = parseColorFromString(selected.theme as string);
           setPrimaryColor(parsedTheme);
         }
       } else {
@@ -375,7 +375,7 @@ export const AppThemeProvider = ({ children }: { children: ReactNode }) => {
     if (school) {
       localStorage.setItem('lastSelectedSchool', school._id);
       if (school.theme) {
-        const parsedTheme = parseColorFromString(school.theme);
+        const parsedTheme = parseColorFromString(school.theme as string);
         setPrimaryColor(parsedTheme);
       }
     }
