@@ -38,15 +38,15 @@ export default function AcceptInviteButton({ schoolId, schoolSlug, email, token 
       if (result.success) {
         toast.success('Invitation accepted!', { id: loadingToast });
 
-        // Redirect to dashboard
-        // We need a teacher slug. For now, we'll try to use a generic dashboard path or
-        // redirect to the school detail page where they can see their status.
-        // The most direct dashboard is /teacher/school/[schoolSlug]/teachers/[teacherSlug]/dashboard
-        // Since we don't have the teacher slug here yet, we'll redirect to the school browser
-        // or a loading page that resolves their profile.
+        // Priority for dashboard redirection slug:
+        // 1. Auth0 ID (most reliable for finding the profile in GSSP fallback)
+        // 2. Teacher Name (legacy/formatted)
+        const teacherIdentifier = user.sub || result.teacherName || 'teacher';
+        const teacherSlug = teacherIdentifier.toLowerCase().replace(/[^a-z0-9]/g, '-');
+        const targetSchoolSlug = result.schoolSlug || schoolSlug;
 
-        // Based on memory, there is a school detail page at /teacher/school/[schoolSlug]
-        router.push(`/teacher/school/${schoolSlug}`);
+        // Redirect to the teacher dashboard: /teacher/school/[schoolSlug]/teachers/[teacherSlug]/dashboard
+        router.push(`/teacher/school/${targetSchoolSlug}/teachers/${teacherSlug}/dashboard`);
       } else {
         toast.error(result.error || 'Failed to accept invitation', { id: loadingToast });
       }

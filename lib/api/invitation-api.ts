@@ -6,33 +6,42 @@ import { apiClient } from './api-client';
  * .passthrough() is used to ensure we don't lose fields not explicitly defined here.
  */
 const InvitationSchema = z.object({
-  id: z.string().optional(),
-  token: z.string().optional(),
-  status: z.string().optional(),
-  school_id: z.string().optional(),
-  school_name: z.string().optional(),
-  school_logo: z.string().nullable().optional(), // Allowed to be null or missing
-  grade_name: z.string().optional(),
-  recipient_phone_number: z.string().optional(),
-  parent_name: z.string().optional(),
-  learner_number: z.string().optional(),
-  learner_numbers: z.array(z.string()).optional(),
-  learner_ids: z.array(z.string()).optional(),
-  expired_at: z.string().optional(),
-  expires_at: z.string().optional(),
-  expired: z.boolean().optional(),
-  active: z.boolean().optional(),
-  full_magic_link: z.string().optional(),
+  id: z.string().nullable().optional(),
+  token: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+  school_id: z.string().nullable().optional(),
+  school_name: z.string().nullable().optional(),
+  school_logo: z.string().nullable().optional(),
+  grade_name: z.string().nullable().optional(),
+  recipient_phone_number: z.string().nullable().optional(),
+  parent_name: z.string().nullable().optional(),
+  learner_number: z.string().nullable().optional(),
+  learner_numbers: z.array(z.string()).nullable().optional(),
+  learner_ids: z.array(z.string()).nullable().optional(),
+  expired_at: z.string().nullable().optional(),
+  expires_at: z.string().nullable().optional(),
+  expired: z.boolean().nullable().optional(),
+  active: z.boolean().nullable().optional(),
+  full_magic_link: z.string().nullable().optional(),
+  teacher_name: z.string().nullable().optional(),
+  school_slug: z.string().nullable().optional(),
 }).passthrough();
 
 /**
  * Schema for the specific verification endpoint response.
  */
 const VerifyWithDetailsSchema = z.object({
-  success: z.boolean(),
-  invitation: InvitationSchema,
-  expires_in: z.number().optional(),
-  is_expired: z.boolean().optional(),
+  status: z.string().nullable().optional(),
+  message: z.string().nullable().optional(),
+  data: z.object({
+    invitation: InvitationSchema.nullable().optional(),
+    expires_in: z.number().nullable().optional(),
+    is_expired: z.boolean().nullable().optional(),
+  }).passthrough().nullable().optional(),
+  success: z.boolean().nullable().optional(),
+  invitation: InvitationSchema.nullable().optional(),
+  expires_in: z.number().nullable().optional(),
+  is_expired: z.boolean().nullable().optional(),
 }).passthrough();
 
 export type InvitationData = z.infer<typeof InvitationSchema>;
@@ -62,11 +71,13 @@ export class InvitationAPI {
       try {
         console.log(`📡 [InvitationAPI.verifyToken] Trying endpoint: ${endpoint}`);
         const response = await apiClient.get(endpoint, VerifyWithDetailsSchema);
-        const responseData = (response as any).data || response;
 
-        if (responseData && responseData.invitation) {
+        // Handle both wrapped and unwrapped response formats
+        const invitation = response.data?.invitation || response.invitation;
+
+        if (invitation) {
           console.log(`✅ [InvitationAPI.verifyToken] Success at ${endpoint}`);
-          return responseData.invitation;
+          return invitation;
         }
       } catch (error: any) {
         lastError = error;
@@ -92,12 +103,17 @@ export class InvitationAPI {
   /**
    * Links the invitation to an authenticated Auth0 user.
    */
-  static async acceptInvitation(token: string, auth0Id: string): Promise<{ success: boolean }> {
+  static async acceptInvitation(token: string, auth0Id: string): Promise<{ success: boolean, invitation?: InvitationData }> {
     console.log(`🤝 [InvitationAPI.acceptInvitation] Claiming token: ${token.substring(0, 10)}... for user: ${auth0Id}`);
     
     const schema = z.object({ 
-      data: z.object({ success: z.boolean() }).optional(),
-      success: z.boolean().optional()
+      status: z.string().nullable().optional(),
+      message: z.string().nullable().optional(),
+      data: z.object({
+        success: z.boolean().nullable().optional(),
+        invitation: InvitationSchema.nullable().optional()
+      }).passthrough().nullable().optional(),
+      success: z.boolean().nullable().optional()
     }).passthrough();
 
     try {
@@ -107,9 +123,19 @@ export class InvitationAPI {
         schema
       );
       
-      const responseData = (response as any).data || response;
-      console.log(`✅ [InvitationAPI.acceptInvitation] Success: ${responseData.success}`);
-      return responseData;
+      // Look for success across all common backend patterns
+      const isSuccess =
+        response.status === 'success' ||
+        response.success === true ||
+        response.data?.success === true ||
+        (response.status !== 'error' && response.data?.invitation?.status === 'accepted');
+
+      console.log(`✅ [InvitationAPI.acceptInvitation] Success: ${isSuccess}`);
+
+      return {
+        success: isSuccess,
+        invitation: response.data?.invitation || response.invitation
+      };
     } catch (error) {
       console.error(`❌ [InvitationAPI.acceptInvitation] Failed:`, error);
       throw error;

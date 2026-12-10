@@ -99,14 +99,21 @@ export async function validateInvite(schoolSlug: string, token: string) {
            console.warn(`⚠️ [INVITE_VALIDATION] Token school slug mismatch: expected ${schoolSlug}, got ${apiSchoolSlug}`);
         }
 
+        console.log('📄 [INVITE_VALIDATION] API Invite data:', apiInvite);
+
         invite = {
           _id: apiInvite.id || `api_${token.substring(0, 8)}`,
           schoolId: apiInvite.school_id || school._id.toString(),
-          email: apiInvite.recipient_phone_number || apiInvite.email || 'teacher@school', // Fallback for UI
+          email: apiInvite.email || apiInvite.recipient_phone_number || 'teacher@school', // Prioritize email over phone number
           role: 'teacher',
-          status: 'pending',
+          status: apiInvite.status || 'pending', // Use actual status from API
           expiresAt: apiInvite.expires_at || apiInvite.expired_at || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          teacherName: apiInvite.teacher_name,
+          schoolSlug: apiInvite.school_slug,
+          auth0Id: apiInvite.auth0_id
         } as any;
+
+        console.log('📄 [INVITE_VALIDATION] Mapped invite object:', invite);
 
         // Ensure we have a valid invitation object
         if (!invite._id) {
@@ -165,6 +172,8 @@ export async function acceptTeacherInviteAction(token: string, auth0Id: string) 
       return { success: false, error: 'Failed to accept invitation on backend' };
     }
 
+    const apiInvitation = result.invitation;
+
     // 2. Perform any additional local MongoDB operations if needed
     // (e.g., updating local invite status, creating a teacher profile)
     const client = await clientPromise;
@@ -176,7 +185,11 @@ export async function acceptTeacherInviteAction(token: string, auth0Id: string) 
       { $set: { status: 'accepted', acceptedAt: new Date(), auth0Id } }
     );
 
-    return { success: true };
+    return {
+      success: true,
+      teacherName: apiInvitation?.teacher_name,
+      schoolSlug: apiInvitation?.school_slug
+    };
   } catch (error: any) {
     console.error('❌ [INVITE_ACCEPTANCE] Error:', error.message);
     return { success: false, error: error.message || 'An error occurred while accepting the invitation' };
