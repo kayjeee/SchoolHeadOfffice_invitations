@@ -68,9 +68,9 @@ export const LearnerSchema = z.object({
   parent_name: z.string().nullish(),
   parent_phone: z.string().nullish(),
   parents: z.array(ParentSchema).nullish(),
-  gender: z.string().nullish(),
+  gender: z.union([z.string(), z.number()]).nullish(),
   gender_text: z.string().nullish(),
-  status: z.string().nullish(),
+  status: z.union([z.string(), z.number()]).nullish(),
   status_text: z.string().nullish(),
   invitation_id: z.string().nullish(),
   class_id: z.string().nullish(),
@@ -88,6 +88,12 @@ export const LearnerSchema = z.object({
     ...data,
     id: data.id || data._id || '',
     name: fullName,
+    status: typeof data.status === 'number'
+      ? (['active', 'inactive', 'graduated'][data.status] ?? null)
+      : data.status,
+    gender: typeof data.gender === 'number'
+      ? (['male', 'female', 'other'][data.gender] ?? null)
+      : data.gender,
     admission_number: data.admission_number || data.admissionNumber || data.accession_number || data.accessionNumber || '',
     class_id: data.class_id || data.classId || '',
     class_name: data.class_name || data.className || '',
